@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+profile="${1:-}"
+config_dir="${KIMI_CONFIG_DIR:-$HOME/.kimi}"
+profiles_dir="$config_dir/profiles"
+target="$config_dir/config.toml"
+gateway_url="${GATEWAY_URL:-https://fmr.finr.it.com}"
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  kimi-use gateway   # route Kimi CLI through the private gateway
+  kimi-use native    # route Kimi CLI directly through official Kimi Code
+  kimi-use status    # show the active profile guess
+  kimi-use list      # list available profiles
+
+After switching, run:
+  kimi --print --final-message-only -p 'Reply exactly: ok'
+USAGE
+}
+
+detect_profile() {
+  if [[ ! -f "$target" ]]; then
+    echo "none"
+    return
+  fi
+  if grep -q "base_url = \"$gateway_url\"" "$target"; then
+    echo "gateway"
+  elif grep -q 'base_url = "https://api.kimi.com/coding/v1"' "$target"; then
+    echo "native"
+  else
+    echo "custom"
+  fi
+}
+
+case "$profile" in
+  gateway|native)
+    source_file="$profiles_dir/$profile.toml"
+    if [[ ! -f "$source_file" ]]; then
+      echo "Missing profile: $source_file" >&2
+      exit 1
+    fi
+    mkdir -p "$config_dir/backups"
+    if [[ -f "$target" ]]; then
+      cp "$target" "$config_dir/backups/config.toml.$(date +%Y%m%d%H%M%S)"
+    fi
+    install -m 600 "$source_file" "$target"
+    echo "Kimi CLI profile switched to: $profile"
+    echo "Active config: $target"
+    ;;
+  status)
+    echo "Active Kimi CLI profile: $(detect_profile)"
+    ;;
+  list)
+    find "$profiles_dir" -maxdepth 1 -type f -name '*.toml' -exec basename {} .toml \; | sort
+    ;;
+  ""|-h|--help|help)
+    usage
+    ;;
+  *)
+    echo "Unknown profile: $profile" >&2
+    usage >&2
+    exit 1
+    ;;
+esac
+
