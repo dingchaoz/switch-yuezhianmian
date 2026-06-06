@@ -11,7 +11,8 @@ usage() {
   cat <<'USAGE'
 Usage:
   kimi-use gateway   # route Kimi CLI through the private gateway
-  kimi-use native    # route Kimi CLI directly through official Kimi Code
+  kimi-use native    # route Kimi CLI directly through official Kimi Code API key
+  kimi-use oauth     # route Kimi CLI directly through official Kimi Code OAuth
   kimi-use status    # show the active profile guess
   kimi-use list      # list available profiles
 
@@ -27,15 +28,17 @@ detect_profile() {
   fi
   if grep -q "base_url = \"$gateway_url\"" "$target"; then
     echo "gateway"
-  elif grep -q 'base_url = "https://api.kimi.com/coding/v1"' "$target"; then
+  elif grep -q 'provider = "native-kimi-code"' "$target"; then
     echo "native"
+  elif grep -q 'provider = "managed:kimi-code"' "$target"; then
+    echo "oauth"
   else
     echo "custom"
   fi
 }
 
 case "$profile" in
-  gateway|native)
+  gateway|native|oauth)
     source_file="$profiles_dir/$profile.toml"
     if [[ ! -f "$source_file" ]]; then
       echo "Missing profile: $source_file" >&2
@@ -64,4 +67,3 @@ case "$profile" in
     exit 1
     ;;
 esac
-

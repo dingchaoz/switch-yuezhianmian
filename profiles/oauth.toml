@@ -15,7 +15,7 @@ provider = "managed:kimi-code"
 model = "kimi-for-coding"
 max_context_size = 262144
 capabilities = ["thinking"]
-display_name = "Kimi for Coding"
+display_name = "Kimi Code OAuth"
 
 [loop_control]
 max_steps_per_turn = 100
@@ -41,4 +41,3 @@ key = "oauth/kimi-code"
 
 [mcp.client]
 tool_call_timeout_ms = 60000
-
